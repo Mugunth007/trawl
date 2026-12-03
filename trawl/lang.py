@@ -269,9 +269,25 @@ def special_hint(name):
     return None
 
 
-def suggest(name, known):
+def hint_options(name, pool):
+    """Every "did you mean" hint for an unknown word, best first, as (hint, words it needs to exist) pairs.
+    `pool` is every word that might exist. The first option whose words exist is the hint."""
     hint = special_hint(name)
     if hint:
-        return hint
-    near = difflib.get_close_matches(name, list(BUILTINS) + list(known), 1, 0.6)
-    return f" did you mean `{near[0]}`?" if near else ""
+        return [(hint, ())]
+    words = sorted(set(pool) - {name})
+    out = [(f" did you mean `{w}`?", (w,)) for w in words if w.lower() == name.lower()]  # CAPS LOCK
+    have = set(words)
+    sizes = {len(w) for w in have}  # a split only helps if both halves are as long as some known word
+    for i in sorted(sizes):  # a missing space: `+.` is `+ .`; only lengths that match known words are sliced
+        if i < len(name) and len(name) - i in sizes:
+            a, b = name[:i], name[i:]
+            if a in have and b in have:
+                out.append((f" did you mean `{a} {b}` (with a space)?", (a, b)))
+    near = difflib.get_close_matches(name, list(BUILTINS) + [w for w in words if w not in BUILTINS], 1 << 20, 0.6)
+    return out + [(f" did you mean `{w}`?", (w,)) for w in near]
+
+
+def suggest(name, known):
+    options = hint_options(name, list(BUILTINS) + list(known))
+    return options[0][0] if options else ""

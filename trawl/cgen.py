@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 from .lang import (Def, If, Loop, Num, PearlDecl, Sweep, Text, TrawlError, Word,
-                   BUILTINS, YOURS_WINS, shown, special_hint, suggest, where)
+                   BUILTINS, YOURS_WINS, hint_options, shown, where)
 
 RUNTIME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runtime")
 SMALL_MIN, SMALL_MAX = -(1 << 62), (1 << 62) - 1
@@ -490,18 +490,16 @@ class Gen:
     def die_unknown(self, node):
         """C that stops with the interpreter's message, whose "did you mean" names only a builtin or a word
         defined at the moment of the call: the best match among those is picked when the call happens."""
-        import difflib
         t = node.name
-        if special_hint(t):  # a hint about comments or whole numbers, not a near name
-            return f'rt_die("%s", {c_string(self.unknown(node, "." + suggest(t, ())))});'
-        ranked = difflib.get_close_matches(t, list(BUILTINS) + sorted(set(self.by_name) - {t}), 1 << 20, 0.6)
         code = []
-        for name in ranked:
-            msg = c_string(self.unknown(node, f". did you mean `{name}`?"))
-            if name in BUILTINS:  # always there: the search stops here
+        for hint, needs in hint_options(t, list(BUILTINS) + sorted(set(self.by_name) - {t})):
+            msg = c_string(self.unknown(node, "." + hint))
+            later = [w for w in needs if w not in BUILTINS]  # words that may not be defined yet
+            if not later:  # always there: the search stops here
                 code.append(f'rt_die("%s", {msg});')
                 return " else ".join(code)
-            code.append(f'if ({self.state(name)} >= 0) rt_die("%s", {msg});')
+            test = " && ".join(f"{self.state(w)} >= 0" for w in later)
+            code.append(f'if ({test}) rt_die("%s", {msg});')
         code.append(f'rt_die("%s", {c_string(self.unknown(node, "."))});')
         return " else ".join(code)
 

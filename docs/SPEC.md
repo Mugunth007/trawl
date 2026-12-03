@@ -217,7 +217,8 @@ language and the same in both engines, for example:
 - `tide numbers are whole: 2 to the power -1 would be a fraction`
 - `that power is too big for the sea to hold`
 - `the sea ran out of memory`
-- `nobody in the sea knows the word `flod`. did you mean `fold`?`
+- `nobody in the sea knows the word `flod`. did you mean `fold`?` (also for `FOLD`, in CAPS LOCK)
+- `nobody in the sea knows the word `+.`. did you mean `+ .` (with a space)?`
 - `` `sweep two` wants `two` to turn each n into one answer, but at n = 1 it left 2 numbers in its place``
 - `the tide is stuck: this loop came back to the exact same sea [...], so it can never end` (interpreter only, see below)
 - `the sea got too deep: words called inside words too many levels down. does a word call itself forever?` (interpreter only, see below)
